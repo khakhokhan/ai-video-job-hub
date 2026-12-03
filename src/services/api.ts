@@ -663,9 +663,6 @@ export async function apiUpdateJob(session: SessionUser, draft: JobDraft & { id:
   const idx = db.jobs.findIndex((j) => j.id === draft.id);
   if (idx === -1) throw new Error('Không tìm thấy Job.');
   const existing = db.jobs[idx];
-  if (session.role === 'partner' && existing.status !== 'pending') {
-    throw new Error('Job đang được xử lý nên không thể sửa trực tiếp đề bài.');
-  }
   const updated: Job = {
     ...existing,
     clientId: draft.clientId,

@@ -242,7 +242,7 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
   const urgency = getDeadlineUrgency(job);
   const clientColor = client?.color || '#4F46E5';
 
-  const canPartnerEdit = !isWorker && job.status !== 'completed';
+  const canPartnerEdit = true;
 
   const renderDeliveryHistorySection = () => (
     <div className="space-y-2.5">

@@ -639,9 +639,6 @@ app.post('/api', async (req, res) => {
     if (action === 'updateJob') {
       const existing = await store.getJob(payload.id);
       if (!existing) throw new Error('Không tìm thấy Job này.');
-      if (user.role === 'partner' && existing.status === 'completed') {
-        throw new Error('Job đã hoàn thành nên không thể chỉnh sửa.');
-      }
       const clients = await store.listClients(true);
       const client = clients.find((c) => c.id === (payload.clientId ?? existing.clientId));
       const updated = {
