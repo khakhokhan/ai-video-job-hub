@@ -14,7 +14,7 @@ import { getCurrentMonthKey, uid } from '../utils/helpers';
 const STORAGE_KEYS = {
   GAS_URL: 'aivideohub_gas_url',
   SESSION: 'aivideohub_session_v1',
-  DEMO_DB: 'aivideohub_demo_db_v2',
+  DEMO_DB: 'aivideohub_demo_db_v3',
 };
 
 interface DemoDatabase {
@@ -415,12 +415,12 @@ function buildSeedDemoDb(): DemoDatabase {
     settings: {
       monthlyTargetVideos: 120,
       monthlyBudgetVnd: 6500000,
-      workerUsername: 'admin',
-      workerPassword: 'admin123',
-      workerDisplayName: 'Admin / Editor AI',
-      partnerUsername: 'doitac',
-      partnerPassword: 'doitac123',
-      partnerDisplayName: 'Đối tác giao Job',
+      workerUsername: 'emkha',
+      workerPassword: 'kha12345',
+      workerDisplayName: 'Em Kha',
+      partnerUsername: 'anhhieu',
+      partnerPassword: 'hieu12345',
+      partnerDisplayName: 'Anh Hiếu',
       telegramEnabled: false,
       telegramBotToken: '',
       telegramWorkerChatId: '',
@@ -534,17 +534,17 @@ export async function apiLogin(username: string, password: string): Promise<Sess
   let role: Role | null = null;
   let displayName = '';
 
-  if (u === (db.settings.workerUsername || 'admin') && password === db.settings.workerPassword) {
+  if (u === (db.settings.workerUsername || 'emkha') && password === db.settings.workerPassword) {
     role = 'worker';
-    displayName = db.settings.workerDisplayName;
+    displayName = db.settings.workerDisplayName || 'Em Kha';
   } else if (
-    u === (db.settings.partnerUsername || 'doitac') &&
+    u === (db.settings.partnerUsername || 'anhhieu') &&
     password === db.settings.partnerPassword
   ) {
     role = 'partner';
-    displayName = db.settings.partnerDisplayName;
+    displayName = db.settings.partnerDisplayName || 'Anh Hiếu';
   } else {
-    throw new Error('Sai tên đăng nhập hoặc mật khẩu. (Chế độ Demo: admin/admin123 hoặc doitac/doitac123)');
+    throw new Error('Sai tên đăng nhập hoặc mật khẩu. Vui lòng kiểm tra lại.');
   }
 
   const session: SessionUser = {

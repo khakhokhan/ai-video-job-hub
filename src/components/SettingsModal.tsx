@@ -68,14 +68,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     settings.monthlyTargetVideos || 120
   );
   const [monthlyBudgetVnd, setMonthlyBudgetVnd] = useState(settings.monthlyBudgetVnd || 6500000);
-  const [workerUsername, setWorkerUsername] = useState(settings.workerUsername || 'admin');
+  const [workerUsername, setWorkerUsername] = useState(settings.workerUsername || 'emkha');
   const [workerDisplayName, setWorkerDisplayName] = useState(
-    settings.workerDisplayName || 'Admin / Editor AI'
+    settings.workerDisplayName || 'Em Kha'
   );
   const [workerNewPassword, setWorkerNewPassword] = useState('');
-  const [partnerUsername, setPartnerUsername] = useState(settings.partnerUsername || 'doitac');
+  const [partnerUsername, setPartnerUsername] = useState(settings.partnerUsername || 'anhhieu');
   const [partnerDisplayName, setPartnerDisplayName] = useState(
-    settings.partnerDisplayName || 'Đối tác giao Job'
+    settings.partnerDisplayName || 'Anh Hiếu'
   );
   const [partnerNewPassword, setPartnerNewPassword] = useState('');
 
@@ -293,7 +293,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="p-4 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/40 dark:bg-indigo-500/5 space-y-3">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                  Tài khoản của Bạn (Admin / Editor)
+                  Tài khoản Người nhận Job (Em Kha)
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -335,7 +335,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="p-4 rounded-2xl border border-teal-200/80 dark:border-teal-500/30 bg-teal-50/40 dark:bg-teal-500/5 space-y-3">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                  Tài khoản Đối tác giao Job
+                  Tài khoản Người giao Job (Anh Hiếu)
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>

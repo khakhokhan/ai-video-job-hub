@@ -11,7 +11,6 @@ import {
   Loader2,
   Moon,
   ShieldCheck,
-  Sparkles,
   Sun,
   User,
 } from 'lucide-react';
@@ -61,21 +60,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setLoading(true);
     try {
       const session = await apiLogin(username, password);
-      onLoginSuccess(session);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemoLogin = async (u: string, p: string) => {
-    setUsername(u);
-    setPassword(p);
-    setError('');
-    setLoading(true);
-    try {
-      const session = await apiLogin(u, p);
       onLoginSuccess(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
@@ -195,8 +179,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 Đăng nhập hệ thống
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Dùng tài khoản <strong className="text-slate-700 dark:text-slate-200">Đối tác</strong> để gửi & duyệt Job, hoặc tài khoản{' '}
-                <strong className="text-slate-700 dark:text-slate-200">Admin</strong> để nhận Job & sinh Prompt Antigravity.
+                Vui lòng nhập tài khoản và mật khẩu của{' '}
+                <strong className="text-slate-700 dark:text-slate-200">Anh Hiếu (Giao Job)</strong>{' '}
+                hoặc{' '}
+                <strong className="text-slate-700 dark:text-slate-200">Em Kha (Nhận Job)</strong>.
               </p>
             </div>
 
@@ -269,7 +255,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="VD: doitac hoặc admin"
+                    placeholder="VD: anhhieu hoặc emkha"
                     className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
                   />
                 </div>
@@ -324,55 +310,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 )}
               </button>
             </form>
-
-            {/* Quick demo login helper — ONLY shown in Local Demo mode */}
-            {!liveMode && (
-              <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  Dùng thử nhanh 2 vai trò (Chế độ Demo)
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleQuickDemoLogin('doitac', 'doitac123')}
-                    className="flex flex-col items-start p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 dark:hover:border-teal-500/60 hover:bg-teal-50/40 dark:hover:bg-teal-500/10 transition text-left cursor-pointer"
-                  >
-                    <span className="text-xs font-bold text-teal-700 dark:text-teal-300">
-                      Vai trò Đối tác
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                      doitac / doitac123
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleQuickDemoLogin('admin', 'admin123')}
-                    className="flex flex-col items-start p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 transition text-left cursor-pointer"
-                  >
-                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
-                      Vai trò Bạn (Admin)
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                      admin / admin123
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Security reassurance footnote */}
           <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-              {serverMode ? 'Lưu Database riêng ổn định 24/7' : 'Lưu Google Sheets miễn phí'}
+              {serverMode ? 'Lưu Database riêng ổn định 24/7' : 'Bảo vệ bằng mật khẩu'}
             </span>
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500" />
-              Tách biệt quyền Đối tác & Admin
+              Phân quyền Anh Hiếu & Em Kha
             </span>
           </div>
         </div>

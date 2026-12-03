@@ -93,7 +93,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     : 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300'
                 }`}
               >
-                {isWorker ? 'Bạn (Nhận Job)' : 'Đối tác (Gửi Job)'}
+                {isWorker ? 'Em Kha · Nhận Job' : 'Anh Hiếu · Giao Job'}
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">

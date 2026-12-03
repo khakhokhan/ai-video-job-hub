@@ -996,7 +996,7 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
               <>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {job.status === 'delivered'
-                    ? 'Editor đã nộp bài — mời bạn xem link Drive rồi duyệt hoặc báo sửa.'
+                    ? 'Em Kha đã nộp bài — mời Anh Hiếu xem video rồi duyệt hoặc báo sửa.'
                     : job.status === 'completed'
                     ? `Đã chốt hoàn thành (+${job.videoCount} video vào KPI tháng).`
                     : 'Đang theo dõi tiến độ thực hiện Job.'}

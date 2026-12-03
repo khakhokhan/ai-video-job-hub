@@ -84,12 +84,12 @@ function defaultSettings() {
     auth_secret: process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex'),
     monthly_target_videos: '120',
     monthly_budget_vnd: '6500000',
-    worker_username: 'admin',
-    worker_password_hash: hashPassword('admin123'),
-    worker_display_name: 'Admin / Editor AI',
-    partner_username: 'doitac',
-    partner_password_hash: hashPassword('doitac123'),
-    partner_display_name: 'Đối tác giao Job',
+    worker_username: 'emkha',
+    worker_password_hash: hashPassword('kha12345'),
+    worker_display_name: 'Em Kha',
+    partner_username: 'anhhieu',
+    partner_password_hash: hashPassword('hieu12345'),
+    partner_display_name: 'Anh Hiếu',
     telegram_enabled: 'false',
     telegram_bot_token: '',
     telegram_worker_chat_id: '',
@@ -501,17 +501,17 @@ app.post('/api', async (req, res) => {
       const username = String(payload.username || '').trim().toLowerCase();
       const password = String(payload.password || '');
       const hashed = hashPassword(password);
-      const workerUser = String(settings.worker_username || 'admin').trim().toLowerCase();
-      const partnerUser = String(settings.partner_username || 'doitac').trim().toLowerCase();
+      const workerUser = String(settings.worker_username || 'emkha').trim().toLowerCase();
+      const partnerUser = String(settings.partner_username || 'anhhieu').trim().toLowerCase();
 
       let role = null;
       let displayName = '';
       if (username === workerUser && hashed === settings.worker_password_hash) {
         role = 'worker';
-        displayName = settings.worker_display_name || 'Admin / Editor AI';
+        displayName = settings.worker_display_name || 'Em Kha';
       } else if (username === partnerUser && hashed === settings.partner_password_hash) {
         role = 'partner';
-        displayName = settings.partner_display_name || 'Đối tác giao Job';
+        displayName = settings.partner_display_name || 'Anh Hiếu';
       } else {
         return res.json({
           ok: false,

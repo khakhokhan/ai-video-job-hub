@@ -55,8 +55,8 @@ interface ToastState {
 const DEFAULT_SETTINGS: AppSettings = {
   monthlyTargetVideos: 120,
   monthlyBudgetVnd: 6500000,
-  workerDisplayName: 'Admin / Editor AI',
-  partnerDisplayName: 'Đối tác giao Job',
+  workerDisplayName: 'Em Kha',
+  partnerDisplayName: 'Anh Hiếu',
 };
 
 export function App() {
