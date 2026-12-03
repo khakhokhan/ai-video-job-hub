@@ -27,6 +27,40 @@ interface DemoDatabase {
   };
 }
 
+export type BackendMode = 'server' | 'sheets' | 'demo';
+
+let detectedServerMode: boolean | null = null;
+
+export async function detectBackendMode(): Promise<BackendMode> {
+  if (detectedServerMode === null) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1800);
+      const res = await fetch('/api/health', { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        detectedServerMode = Boolean(data?.ok && data?.mode === 'server');
+      } else {
+        detectedServerMode = false;
+      }
+    } catch {
+      detectedServerMode = false;
+    }
+  }
+  return getBackendMode();
+}
+
+export function getBackendMode(): BackendMode {
+  if (detectedServerMode) return 'server';
+  if (getConfiguredGasUrl()) return 'sheets';
+  return 'demo';
+}
+
+export function isServerMode(): boolean {
+  return detectedServerMode === true;
+}
+
 export function getConfiguredGasUrl(): string {
   const fromStorage = localStorage.getItem(STORAGE_KEYS.GAS_URL)?.trim();
   if (fromStorage) return fromStorage;
@@ -44,7 +78,7 @@ export function setConfiguredGasUrl(url: string): void {
 }
 
 export function isLiveGoogleSheetsMode(): boolean {
-  return Boolean(getConfiguredGasUrl());
+  return Boolean(detectedServerMode) || Boolean(getConfiguredGasUrl());
 }
 
 export function loadSavedSession(): SessionUser | null {
@@ -434,13 +468,15 @@ async function callGas<T>(
   payload: Record<string, unknown> = {},
   token?: string
 ): Promise<T> {
-  const url = getConfiguredGasUrl();
-  if (!url) throw new Error('Chưa cấu hình URL Google Apps Script.');
+  const useServer = isServerMode();
+  const url = useServer ? '/api' : getConfiguredGasUrl();
+  if (!url) throw new Error('Chưa cấu hình URL máy chủ.');
 
   const resp = await fetch(url, {
     method: 'POST',
-    // Use text/plain to avoid CORS OPTIONS preflight with Google Apps Script
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    headers: {
+      'Content-Type': useServer ? 'application/json' : 'text/plain;charset=utf-8',
+    },
     body: JSON.stringify({ action, token: token || '', payload }),
     redirect: 'follow',
   });
@@ -450,13 +486,11 @@ async function callGas<T>(
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(
-      'Không đọc được phản hồi JSON từ Google Apps Script. Hãy kiểm tra lại URL Web App (phải kết thúc bằng /exec và quyền truy cập là Anyone).'
-    );
+    throw new Error('Không đọc được phản hồi JSON từ máy chủ.');
   }
 
   if (!data.ok) {
-    const err = new Error(String(data.error || 'Lỗi không xác định từ máy chủ Google Sheets.')) as Error & {
+    const err = new Error(String(data.error || 'Lỗi không xác định từ máy chủ.')) as Error & {
       code?: string;
     };
     if (data.code) err.code = String(data.code);

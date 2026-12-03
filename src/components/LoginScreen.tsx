@@ -17,8 +17,10 @@ import {
 } from 'lucide-react';
 import {
   apiLogin,
+  getBackendMode,
   getConfiguredGasUrl,
   isLiveGoogleSheetsMode,
+  isServerMode,
   setConfiguredGasUrl,
   testGasConnection,
 } from '../services/api';
@@ -46,6 +48,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [testingGas, setTestingGas] = useState(false);
   const [gasStatus, setGasStatus] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [liveMode, setLiveMode] = useState(isLiveGoogleSheetsMode());
+  const serverMode = isServerMode();
+  const backendMode = getBackendMode();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,17 +171,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     liveMode ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
                   }`}
                 />
-                {liveMode ? 'Google Sheets Trực tuyến' : 'Chế độ Demo cục bộ'}
+                {backendMode === 'server'
+                  ? 'Hệ thống trực tuyến · Database ổn định'
+                  : liveMode
+                  ? 'Google Sheets Trực tuyến'
+                  : 'Chế độ Demo cục bộ'}
               </span>
 
-              <button
-                type="button"
-                onClick={() => setShowGasConfig((v) => !v)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-              >
-                <Database className="w-3.5 h-3.5" />
-                {liveMode ? 'Đổi link Sheet' : 'Nối Google Sheets'}
-              </button>
+              {!serverMode && (
+                <button
+                  type="button"
+                  onClick={() => setShowGasConfig((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  {liveMode ? 'Đổi link Sheet' : 'Nối Google Sheets'}
+                </button>
+              )}
             </div>
 
             <div className="mb-6">
@@ -358,7 +368,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-              Lưu Google Sheets miễn phí
+              {serverMode ? 'Lưu Database riêng ổn định 24/7' : 'Lưu Google Sheets miễn phí'}
             </span>
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500" />

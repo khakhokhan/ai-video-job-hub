@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, Job, SessionUser } from '../types';
 import { formatMonthLabel, formatVnd } from '../utils/helpers';
-import { isLiveGoogleSheetsMode } from '../services/api';
+import { getBackendMode } from '../services/api';
 
 interface TopBarProps {
   session: SessionUser;
@@ -51,7 +51,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onLogout,
 }) => {
   const isWorker = session.role === 'worker';
-  const liveMode = isLiveGoogleSheetsMode();
+  const backendMode = getBackendMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +97,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {liveMode ? 'Đang lưu Google Sheets' : 'Bản chạy thử Demo'}
+              {backendMode === 'server'
+                ? 'Database trực tuyến'
+                : backendMode === 'sheets'
+                ? 'Đang lưu Google Sheets'
+                : 'Bản chạy thử Demo'}
             </p>
           </div>
         </div>

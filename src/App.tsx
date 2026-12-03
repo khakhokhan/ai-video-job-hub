@@ -15,6 +15,7 @@ import {
   apiTestTelegram,
   apiUpdateJob,
   apiUpdateStatus,
+  detectBackendMode,
   loadSavedSession,
   saveSession,
 } from './services/api';
@@ -64,6 +65,7 @@ export function App() {
     return saved === 'true';
   });
 
+  const [backendReady, setBackendReady] = useState(false);
   const [session, setSession] = useState<SessionUser | null>(() => loadSavedSession());
   const [jobs, setJobs] = useState<Job[]>([]);
   const [clients, setClients] = useState<ClientProfile[]>([]);
@@ -158,10 +160,14 @@ export function App() {
   );
 
   useEffect(() => {
-    if (session) {
+    detectBackendMode().finally(() => setBackendReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (backendReady && session) {
       fetchData(session);
     }
-  }, [session, fetchData]);
+  }, [backendReady, session, fetchData]);
 
   // Available months for dropdown
   const availableMonths = useMemo(() => {
@@ -342,6 +348,14 @@ export function App() {
     setShowClientsModal(false);
     setShowSettingsModal(false);
   };
+
+  if (!backendReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] dark:bg-[#0B0E14] text-slate-400">
+        <Loader2 className="w-7 h-7 animate-spin text-indigo-500" />
+      </div>
+    );
+  }
 
   if (!session) {
     return (

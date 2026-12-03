@@ -18,6 +18,7 @@ import { DEFAULT_CUSTOM_TEMPLATE } from '../utils/promptBuilder';
 import {
   getConfiguredGasUrl,
   isLiveGoogleSheetsMode,
+  isServerMode,
   resetDemoDatabase,
   setConfiguredGasUrl,
   testGasConnection,
@@ -238,7 +239,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             { id: 'general', label: 'KPI & Tài khoản', icon: <KeyRound className="w-3.5 h-3.5" /> },
             { id: 'telegram', label: 'Telegram Bot', icon: <Bot className="w-3.5 h-3.5" /> },
             { id: 'prompt', label: 'Prompt Antigravity & AI', icon: <Sparkles className="w-3.5 h-3.5" /> },
-            { id: 'sheets', label: 'Google Sheets', icon: <Database className="w-3.5 h-3.5" /> },
+            ...(!isServerMode()
+              ? [{ id: 'sheets', label: 'Google Sheets', icon: <Database className="w-3.5 h-3.5" /> }]
+              : []),
           ].map((t) => (
             <button
               key={t.id}
