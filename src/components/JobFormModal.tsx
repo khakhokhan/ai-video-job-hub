@@ -222,10 +222,10 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                     key={c.id}
                     type="button"
                     onClick={() => setClientId(c.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-bold border transition cursor-pointer ${
                       selected
                         ? 'text-white border-transparent shadow-xs'
-                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-slate-400'
                     }`}
                     style={selected ? { backgroundColor: c.color } : undefined}
                   >
@@ -554,11 +554,11 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
         </form>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-end gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             Hủy
           </button>
@@ -566,7 +566,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
             type="submit"
             form="job-form"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm shadow-indigo-500/25 disabled:opacity-50 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-500/25 disabled:opacity-50 transition cursor-pointer"
           >
             {saving ? (
               <>

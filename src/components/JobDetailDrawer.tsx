@@ -242,7 +242,7 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
   const urgency = getDeadlineUrgency(job);
   const clientColor = client?.color || '#4F46E5';
 
-  const canPartnerEdit = !isWorker && job.status === 'pending';
+  const canPartnerEdit = !isWorker && job.status !== 'completed';
 
   const renderDeliveryHistorySection = () => (
     <div className="space-y-2.5">
@@ -396,15 +396,16 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
               </h2>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {(isWorker || canPartnerEdit) && (
                 <button
                   type="button"
                   onClick={() => onEdit(job)}
-                  className="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition cursor-pointer"
-                  title="Sửa thông tin Job"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-xs sm:text-sm font-bold transition cursor-pointer"
+                  title="Sửa đề bài / Bổ sung link Drive"
                 >
                   <Edit3 className="w-4 h-4" />
+                  Sửa / Thêm link
                 </button>
               )}
               <button
@@ -431,36 +432,36 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('details')}
-                className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`flex-1 py-2 px-3 rounded-lg text-sm font-bold transition cursor-pointer ${
                   activeTab === 'details'
                     ? 'bg-white dark:bg-[#192030] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Đề bài & Link Drive
+                Đề bài & Link
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('prompt')}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-bold transition cursor-pointer ${
                   activeTab === 'prompt'
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                Prompt Antigravity
+                <Sparkles className="w-4 h-4" />
+                Prompt AI
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('deliver')}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-bold transition cursor-pointer ${
                   activeTab === 'deliver'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
                 }`}
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-4 h-4" />
                 Trả bài (V{(job.deliveries?.length || 0) + 1})
               </button>
             </div>
@@ -948,15 +949,15 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
 
         {/* Sticky Bottom Action Bar */}
         {activeTab === 'details' && (
-          <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#0F141F] shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#0F141F] shrink-0 flex flex-wrap items-center justify-between gap-2.5">
             {isWorker ? (
               <>
                 <button
                   type="button"
                   onClick={() => setActiveTab('prompt')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-sm font-bold hover:bg-indigo-100 transition cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-4 h-4" />
                   Viết Prompt Antigravity
                 </button>
 
@@ -973,9 +974,9 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
                           setBusy(false);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50"
                     >
-                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
                       Nhận Job ngay
                     </button>
                   )}
@@ -984,9 +985,9 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTab('deliver')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm cursor-pointer"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      <Send className="w-4 h-4" />
                       Trả link thành phẩm
                     </button>
                   )}
@@ -994,7 +995,7 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
               </>
             ) : (
               <>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-sm text-slate-600 dark:text-slate-300">
                   {job.status === 'delivered'
                     ? 'Em Kha đã nộp bài — mời Anh Hiếu xem video rồi duyệt hoặc báo sửa.'
                     : job.status === 'completed'
@@ -1007,9 +1008,9 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowRevisionForm((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-sm font-bold hover:bg-rose-100 cursor-pointer"
                     >
-                      <Wrench className="w-3.5 h-3.5" />
+                      <Wrench className="w-4 h-4" />
                       Yêu cầu sửa
                     </button>
                     <button
@@ -1023,9 +1024,9 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
                           setBusy(false);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50"
                     >
-                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                       Duyệt hoàn thành
                     </button>
                   </div>
@@ -1109,25 +1110,25 @@ const DriveLinkGroup: React.FC<{
                       <p className="text-[11px] font-mono text-slate-400 truncate">{item.url}</p>
                     </div>
                   </a>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {canPreview && (
                       <button
                         type="button"
                         onClick={() => onTogglePreview(item.id)}
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${
                           isOpen
                             ? 'bg-indigo-600 text-white'
                             : 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100'
                         }`}
                       >
-                        {isOpen ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        {isOpen ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         {isOpen ? 'Ẩn' : 'Xem'}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => onCopy(item.url, item.id)}
-                      className="px-2 py-1 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer"
                     >
                       {copiedId === item.id ? 'Đã copy!' : 'Copy'}
                     </button>

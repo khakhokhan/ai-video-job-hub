@@ -140,7 +140,7 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                 )}
 
                 {/* Line 4: Plain Vietnamese Deadline & Attached Drive Links */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-sm text-slate-600 dark:text-slate-300">
                   <span
                     className={`inline-flex items-center gap-1.5 ${
                       urgency === 'overdue'
@@ -150,22 +150,22 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                         : ''
                     }`}
                   >
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <Clock className="w-4 h-4 shrink-0" />
                     Hạn: {formatDeadlineDisplay(job.deadline)}
                   </span>
 
                   <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <FolderOpen className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                    <span className="truncate">
+                    <FolderOpen className="w-4 h-4 shrink-0 text-slate-400" />
+                    <span className="truncate font-medium">
                       {linkParts.length > 0 ? linkParts.join(' · ') : 'Chưa đính kèm link Drive'}
                     </span>
                   </span>
                 </div>
               </div>
 
-              {/* Right Action Zone: Maximum 2 clear, labeled Vietnamese buttons */}
+              {/* Right Action Zone: Large, readable Vietnamese buttons */}
               <div
-                className="flex items-center gap-2 shrink-0 sm:pl-4 sm:border-l border-slate-100 dark:border-slate-800/80 pt-3 sm:pt-0 border-t sm:border-t-0"
+                className="flex items-center gap-2.5 shrink-0 sm:pl-4 sm:border-l border-slate-100 dark:border-slate-800/80 pt-3 sm:pt-0 border-t sm:border-t-0"
                 onClick={(e) => e.stopPropagation()}
               >
                 {isWorker ? (
@@ -175,9 +175,9 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => onAcceptJob(job)}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
                       >
-                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <Play className="w-4 h-4 fill-current" />
                         Nhận Job
                       </button>
                     )}
@@ -187,7 +187,7 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectJob(job, 'prompt')}
-                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/80 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-sm font-bold transition cursor-pointer"
                         >
                           <Sparkles className="w-4 h-4" />
                           Prompt AI
@@ -195,9 +195,9 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectJob(job, 'deliver')}
-                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs transition cursor-pointer"
                         >
-                          <Send className="w-3.5 h-3.5" />
+                          <Send className="w-4 h-4" />
                           Trả bài
                         </button>
                       </>
@@ -207,7 +207,7 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectJob(job)}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-bold transition cursor-pointer"
                       >
                         Xem chi tiết
                         <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -221,16 +221,16 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectJob(job, 'details')}
-                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-xs sm:text-sm font-semibold cursor-pointer"
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/80 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-sm font-bold cursor-pointer"
                         >
-                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <Play className="w-4 h-4 fill-current" />
                           Xem video
                         </button>
                         <button
                           type="button"
                           disabled={isBusy}
                           onClick={() => onApproveJob(job)}
-                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
                         >
                           <Check className="w-4 h-4" />
                           Duyệt xong
@@ -241,19 +241,19 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onCloneJob(job)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition cursor-pointer"
                           title="Tạo Job mới giống Job này"
                         >
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="w-4 h-4" />
                           Nhân bản
                         </button>
                         <button
                           type="button"
                           onClick={() => onSelectJob(job)}
-                          className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-sm font-bold transition cursor-pointer"
                         >
                           Xem
-                          <ChevronRight className="w-3.5 h-3.5" />
+                          <ChevronRight className="w-4 h-4" />
                         </button>
                       </>
                     )}

@@ -169,6 +169,17 @@ export function App() {
     }
   }, [backendReady, session, fetchData]);
 
+  // Gentle auto-sync every 20 seconds when tab is active & no form modal is open
+  useEffect(() => {
+    if (!backendReady || !session) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible' && !jobModal && !showSettingsModal && !showClientsModal) {
+        fetchData(session, true);
+      }
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [backendReady, session, jobModal, showSettingsModal, showClientsModal, fetchData]);
+
   // Available months for dropdown
   const availableMonths = useMemo(() => {
     const set = new Set<string>([getCurrentMonthKey()]);

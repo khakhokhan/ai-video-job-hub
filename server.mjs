@@ -334,15 +334,37 @@ function verifyToken(token, secret) {
   }
 }
 
+function normalizeUrlString(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^(drive\.google\.com|docs\.google\.com|www\.|youtu\.be|youtube\.com|tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com|facebook\.com|fb\.watch|canva\.com|dropbox\.com)/i.test(s)) {
+    return `https://${s}`;
+  }
+  return s;
+}
+
 function sanitizeLinks(arr) {
   if (!Array.isArray(arr)) return [];
   return arr
-    .filter((item) => item && String(item.url || '').trim())
-    .map((item) => ({
-      id: String(item.id || crypto.randomBytes(4).toString('hex')),
-      label: String(item.label || '').trim(),
-      url: String(item.url || '').trim(),
-    }));
+    .map((item) => {
+      if (!item) return null;
+      if (typeof item === 'string') {
+        const url = normalizeUrlString(item);
+        return url ? { id: crypto.randomBytes(4).toString('hex'), label: '', url } : null;
+      }
+      const rawUrl = String(item.url || '').trim();
+      const rawLabel = String(item.label || '').trim();
+      // Rescue case: if someone ever put a link/text in label while url is empty, keep it instead of dropping!
+      const finalUrl = normalizeUrlString(rawUrl || rawLabel);
+      if (!finalUrl) return null;
+      return {
+        id: String(item.id || crypto.randomBytes(4).toString('hex')),
+        label: rawUrl ? rawLabel : '',
+        url: finalUrl,
+      };
+    })
+    .filter(Boolean);
 }
 
 function getMonthKeyNow() {
@@ -617,8 +639,8 @@ app.post('/api', async (req, res) => {
     if (action === 'updateJob') {
       const existing = await store.getJob(payload.id);
       if (!existing) throw new Error('Không tìm thấy Job này.');
-      if (user.role === 'partner' && existing.status !== 'pending') {
-        throw new Error('Job đang được xử lý nên không thể sửa đề bài trực tiếp.');
+      if (user.role === 'partner' && existing.status === 'completed') {
+        throw new Error('Job đã hoàn thành nên không thể chỉnh sửa.');
       }
       const clients = await store.listClients(true);
       const client = clients.find((c) => c.id === (payload.clientId ?? existing.clientId));
