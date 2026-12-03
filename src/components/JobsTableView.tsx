@@ -1,0 +1,269 @@
+import React from 'react';
+import {
+  Check,
+  ChevronRight,
+  Clock,
+  Copy,
+  FolderOpen,
+  Play,
+  Send,
+  Sparkles,
+  Wrench,
+} from 'lucide-react';
+import { ClientProfile, Job, Role } from '../types';
+import {
+  formatDeadlineDisplay,
+  getDeadlineUrgency,
+  PRIORITY_META,
+  STATUS_META,
+} from '../utils/helpers';
+
+interface JobsTableViewProps {
+  jobs: Job[];
+  clientsMap: Record<string, ClientProfile>;
+  role: Role;
+  busyJobId: string | null;
+  onSelectJob: (job: Job, defaultTab?: 'details' | 'prompt' | 'deliver') => void;
+  onAcceptJob: (job: Job) => void;
+  onApproveJob: (job: Job) => void;
+  onCloneJob: (job: Job) => void;
+}
+
+function summarizeLinkLabels(job: Job): string[] {
+  const parts: string[] = [];
+  if (job.videoLinks.length > 0) parts.push(`Video gốc (${job.videoLinks.length})`);
+  if (job.imageLinks.length > 0) parts.push(`Hình ảnh (${job.imageLinks.length})`);
+  if (job.brollLinks.length > 0) parts.push(`Cảnh trám (${job.brollLinks.length})`);
+  if (job.referenceLinks.length > 0) parts.push(`Link mẫu (${job.referenceLinks.length})`);
+  if (job.elementLinks.length > 0) parts.push(`Yếu tố (${job.elementLinks.length})`);
+  return parts;
+}
+
+export const JobsTableView: React.FC<JobsTableViewProps> = ({
+  jobs,
+  clientsMap,
+  role,
+  busyJobId,
+  onSelectJob,
+  onAcceptJob,
+  onApproveJob,
+  onCloneJob,
+}) => {
+  const isWorker = role === 'worker';
+
+  if (jobs.length === 0) {
+    return (
+      <div className="bg-white dark:bg-[#131823] border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-16 px-6 text-center">
+        <p className="text-base font-bold text-slate-800 dark:text-slate-100">
+          Không có Job nào trong mục này
+        </p>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Chọn tab trạng thái khác hoặc bấm <strong>{isWorker ? '+ Tạo Job' : '+ Gửi Job mới'}</strong> ở góc trên bên phải.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {jobs.map((job) => {
+        const client = clientsMap[job.clientId];
+        const clientColor = client?.color || '#4F46E5';
+        const statusMeta = STATUS_META[job.status];
+        const priorityMeta = PRIORITY_META[job.priority];
+        const urgency = getDeadlineUrgency(job);
+        const isBusy = busyJobId === job.id;
+        const linkParts = summarizeLinkLabels(job);
+
+        return (
+          <div
+            key={job.id}
+            onClick={() => onSelectJob(job)}
+            className="group bg-white dark:bg-[#131823] border border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition cursor-pointer"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {/* Left Main Content */}
+              <div className="space-y-2 min-w-0 flex-1">
+                {/* Line 1: Client + Status + Priority (only when urgent) + Code */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full"
+                    style={{ backgroundColor: `${clientColor}18`, color: clientColor }}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: clientColor }}
+                    />
+                    {job.clientName}
+                  </span>
+
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusMeta.badgeBg}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
+                    {statusMeta.label}
+                  </span>
+
+                  {job.priority !== 'normal' && (
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${priorityMeta.badgeClass}`}
+                    >
+                      {priorityMeta.label}
+                    </span>
+                  )}
+
+                  <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+                    {job.code} · {job.videoCount} video
+                  </span>
+                </div>
+
+                {/* Line 2: Clear Big Job Title */}
+                <h3 className="text-[15px] sm:text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                  {job.title}
+                </h3>
+
+                {/* Line 3: Brief Excerpt (max 1 calm line) */}
+                {job.requirements && (
+                  <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-1">
+                    {job.requirements}
+                  </p>
+                )}
+
+                {/* Revision Note Preview ONLY when status is Cần sửa */}
+                {job.status === 'revision' && job.revisions.length > 0 && (
+                  <div className="inline-flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/30 rounded-xl px-3 py-2">
+                    <Wrench className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span className="line-clamp-2">
+                      <strong>Góp ý sửa:</strong> {job.revisions[job.revisions.length - 1].note}
+                    </span>
+                  </div>
+                )}
+
+                {/* Line 4: Plain Vietnamese Deadline & Attached Drive Links */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <span
+                    className={`inline-flex items-center gap-1.5 ${
+                      urgency === 'overdue'
+                        ? 'text-rose-600 dark:text-rose-400 font-bold'
+                        : urgency === 'soon'
+                        ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                        : ''
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    Hạn: {formatDeadlineDisplay(job.deadline)}
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <FolderOpen className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">
+                      {linkParts.length > 0 ? linkParts.join(' · ') : 'Chưa đính kèm link Drive'}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Action Zone: Maximum 2 clear, labeled Vietnamese buttons */}
+              <div
+                className="flex items-center gap-2 shrink-0 sm:pl-4 sm:border-l border-slate-100 dark:border-slate-800/80 pt-3 sm:pt-0 border-t sm:border-t-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {isWorker ? (
+                  <>
+                    {job.status === 'pending' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onAcceptJob(job)}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        Nhận Job
+                      </button>
+                    )}
+
+                    {(job.status === 'in_progress' || job.status === 'revision') && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onSelectJob(job, 'prompt')}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                          Prompt AI
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectJob(job, 'deliver')}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          Trả bài
+                        </button>
+                      </>
+                    )}
+
+                    {(job.status === 'delivered' || job.status === 'completed') && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectJob(job)}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                      >
+                        Xem chi tiết
+                        <ChevronRight className="w-4 h-4 text-slate-400" />
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {job.status === 'delivered' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onSelectJob(job, 'details')}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-xs sm:text-sm font-semibold cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          Xem video
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onApproveJob(job)}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+                        >
+                          <Check className="w-4 h-4" />
+                          Duyệt xong
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onCloneJob(job)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition cursor-pointer"
+                          title="Tạo Job mới giống Job này"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          Nhân bản
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectJob(job)}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer"
+                        >
+                          Xem
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
