@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  CalendarPlus,
   Check,
   Clock,
   Play,
@@ -8,8 +9,10 @@ import {
 } from 'lucide-react';
 import { ClientProfile, Job, JobStatus, Role } from '../types';
 import {
+  formatDateTimeShort,
   formatDeadlineDisplay,
   getDeadlineUrgency,
+  isJobNewForRole,
   PRIORITY_META,
   STATUS_META,
   STATUS_ORDER,
@@ -106,6 +109,7 @@ export const JobsKanbanView: React.FC<JobsKanbanViewProps> = ({
                   const priorityMeta = PRIORITY_META[job.priority];
                   const urgency = getDeadlineUrgency(job);
                   const isBusy = busyJobId === job.id;
+                  const isNew = isJobNewForRole(job, role);
 
                   return (
                     <div
@@ -117,30 +121,39 @@ export const JobsKanbanView: React.FC<JobsKanbanViewProps> = ({
                         setDragOverCol(null);
                       }}
                       onClick={() => onSelectJob(job)}
-                      className={`bg-white dark:bg-[#151C2A] border border-slate-200/90 dark:border-slate-800 rounded-xl p-3.5 space-y-2.5 shadow-2xs hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-500/50 transition cursor-pointer ${
-                        draggingId === job.id ? 'opacity-50' : ''
-                      }`}
+                      className={`rounded-xl p-3.5 space-y-2.5 shadow-2xs hover:shadow-md transition cursor-pointer border ${
+                        isNew
+                          ? 'bg-indigo-50/45 dark:bg-indigo-950/30 border-indigo-300 dark:border-indigo-500/60'
+                          : 'bg-white dark:bg-[#151C2A] border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50'
+                      } ${draggingId === job.id ? 'opacity-50' : ''}`}
                     >
-                      {/* Client + Priority */}
+                      {/* Client + NEW + Priority */}
                       <div className="flex items-center justify-between gap-1.5">
-                        <span
-                          className="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-full truncate"
-                          style={{ backgroundColor: `${clientColor}18`, color: clientColor }}
-                        >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {isNew && (
+                            <span className="shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                              MỚI
+                            </span>
+                          )}
                           <span
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: clientColor }}
-                          />
-                          {job.clientName}
-                        </span>
+                            className="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-full truncate"
+                            style={{ backgroundColor: `${clientColor}18`, color: clientColor }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: clientColor }}
+                            />
+                            {job.clientName}
+                          </span>
+                        </div>
                         {job.priority !== 'normal' ? (
                           <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${priorityMeta.badgeClass}`}
+                            className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${priorityMeta.badgeClass}`}
                           >
                             {priorityMeta.label}
                           </span>
                         ) : (
-                          <span className="text-[11px] font-semibold text-slate-400">
+                          <span className="shrink-0 text-[11px] font-semibold text-slate-400">
                             {job.videoCount} video
                           </span>
                         )}
@@ -149,6 +162,11 @@ export const JobsKanbanView: React.FC<JobsKanbanViewProps> = ({
                       {/* Title */}
                       <p className="font-bold text-sm text-slate-900 dark:text-white leading-snug line-clamp-2">
                         {job.title}
+                      </p>
+
+                      <p className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                        <CalendarPlus className="w-3 h-3" />
+                        Giao: {formatDateTimeShort(job.createdAt)}
                       </p>
 
                       {job.status === 'revision' && job.revisions.length > 0 && (

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  CalendarPlus,
   Check,
   ChevronRight,
   Clock,
@@ -12,8 +13,10 @@ import {
 } from 'lucide-react';
 import { ClientProfile, Job, Role } from '../types';
 import {
+  formatAssignedTime,
   formatDeadlineDisplay,
   getDeadlineUrgency,
+  isJobNewForRole,
   PRIORITY_META,
   STATUS_META,
 } from '../utils/helpers';
@@ -74,18 +77,30 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
         const urgency = getDeadlineUrgency(job);
         const isBusy = busyJobId === job.id;
         const linkParts = summarizeLinkLabels(job);
+        const isNew = isJobNewForRole(job, role);
 
         return (
           <div
             key={job.id}
             onClick={() => onSelectJob(job)}
-            className="group bg-white dark:bg-[#131823] border border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition cursor-pointer"
+            className={`group rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition cursor-pointer border ${
+              isNew
+                ? 'bg-indigo-50/45 dark:bg-indigo-950/25 border-indigo-300 dark:border-indigo-500/60 ring-1 ring-indigo-200/70 dark:ring-indigo-500/20'
+                : 'bg-white dark:bg-[#131823] border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50'
+            }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               {/* Left Main Content */}
               <div className="space-y-2 min-w-0 flex-1">
-                {/* Line 1: Client + Status + Priority (only when urgent) + Code */}
+                {/* Line 1: NEW badge + Client + Status + Priority (only when urgent) + Code */}
                 <div className="flex items-center gap-2 flex-wrap">
+                  {isNew && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                      MỚI
+                    </span>
+                  )}
+
                   <span
                     className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full"
                     style={{ backgroundColor: `${clientColor}18`, color: clientColor }}
@@ -139,8 +154,13 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                   </div>
                 )}
 
-                {/* Line 4: Plain Vietnamese Deadline & Attached Drive Links */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-sm text-slate-600 dark:text-slate-300">
+                {/* Line 4: Assigned Time + Deadline + Attached Drive Links */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-sm text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-indigo-700 dark:text-indigo-300">
+                    <CalendarPlus className="w-4 h-4 shrink-0" />
+                    Giao: {formatAssignedTime(job.createdAt)}
+                  </span>
+
                   <span
                     className={`inline-flex items-center gap-1.5 ${
                       urgency === 'overdue'

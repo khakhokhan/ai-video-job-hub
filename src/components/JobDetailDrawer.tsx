@@ -36,6 +36,7 @@ import {
 } from '../types';
 import {
   detectLinkSource,
+  formatAssignedTime,
   formatDateTimeShort,
   formatDeadlineDisplay,
   getDeadlineUrgency,
@@ -504,6 +505,10 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
               {/* Quick Meta Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <MetaBox
+                  label="Thời gian giao"
+                  value={formatAssignedTime(job.createdAt)}
+                />
+                <MetaBox
                   label="Ưu tiên"
                   value={
                     <span className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-md ${priorityMeta.badgeClass}`}>
@@ -533,10 +538,9 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
                   }
                 />
                 <MetaBox
-                  label="Khung hình / Thời lượng"
-                  value={`${job.aspectRatio || '9:16'}${job.duration ? ` • ${job.duration}` : ''}`}
+                  label="Khung hình / AI"
+                  value={`${job.aspectRatio || '9:16'}${job.aiTool ? ` • ${job.aiTool}` : ''}`}
                 />
-                <MetaBox label="Công cụ AI" value={job.aiTool || 'Linh hoạt'} />
               </div>
 
               {/* Client Profile Preset Card */}

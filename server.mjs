@@ -264,7 +264,7 @@ class Store {
     } else {
       list = [...(this.fileState.jobs || [])];
     }
-    list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    list.sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
     return list;
   }
 
@@ -630,6 +630,9 @@ app.post('/api', async (req, res) => {
         acceptedAt: '',
         completedAt: '',
         createdBy: user.displayName || user.username,
+        seenBy: {
+          [user.role]: now,
+        },
       };
       await store.upsertJob(job);
       notifyNewJob(job);
@@ -741,6 +744,11 @@ app.post('/api', async (req, res) => {
       job.status = 'delivered';
       if (!job.acceptedAt) job.acceptedAt = now;
       job.updatedAt = now;
+      job.seenBy = {
+        ...(job.seenBy || {}),
+        worker: now,
+        partner: '',
+      };
       await store.upsertJob(job);
       notifyDelivery(job, delivery);
       return res.json({ ok: true, job });
@@ -774,8 +782,29 @@ app.post('/api', async (req, res) => {
       job.revisions = [...(job.revisions || []), rev];
       job.status = 'revision';
       job.updatedAt = now;
+      job.seenBy = {
+        ...(job.seenBy || {}),
+        partner: now,
+        worker: '',
+      };
       await store.upsertJob(job);
       notifyRevision(job, rev);
+      return res.json({ ok: true, job });
+    }
+
+    if (action === 'markJobSeen') {
+      const job = await store.getJob(payload.id);
+      if (!job) throw new Error('Không tìm thấy Job.');
+      const now = new Date().toISOString();
+      const baseSeen = job.seenBy
+        ? { ...job.seenBy }
+        : {
+            worker: job.acceptedAt || '',
+            partner: job.status !== 'delivered' ? job.createdAt || now : '',
+          };
+      baseSeen[user.role] = now;
+      job.seenBy = baseSeen;
+      await store.upsertJob(job);
       return res.json({ ok: true, job });
     }
 

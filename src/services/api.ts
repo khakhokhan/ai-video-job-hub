@@ -646,6 +646,9 @@ export async function apiCreateJob(session: SessionUser, draft: JobDraft): Promi
     acceptedAt: '',
     completedAt: '',
     createdBy: session.displayName,
+    seenBy: {
+      [session.role]: now,
+    },
   };
 
   db.jobs.unshift(job);
@@ -823,6 +826,30 @@ export async function apiRequestRevision(
   ];
   job.status = 'revision';
   job.updatedAt = now;
+  writeDemoDb(db);
+  return { ...job };
+}
+
+export async function apiMarkJobSeen(session: SessionUser, id: string): Promise<Job | null> {
+  if (isLiveGoogleSheetsMode()) {
+    if (isServerMode()) {
+      const res = await callGas<{ ok: true; job: Job }>('markJobSeen', { id }, session.token);
+      return res.job;
+    }
+    return null;
+  }
+  const db = readDemoDb();
+  const job = db.jobs.find((j) => j.id === id);
+  if (!job) return null;
+  const now = new Date().toISOString();
+  const baseSeen = job.seenBy
+    ? { ...job.seenBy }
+    : {
+        worker: job.acceptedAt || '',
+        partner: job.status !== 'delivered' ? job.createdAt || now : '',
+      };
+  baseSeen[session.role] = now;
+  job.seenBy = baseSeen;
   writeDemoDb(db);
   return { ...job };
 }

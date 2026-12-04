@@ -1,4 +1,4 @@
-import { Job, JobPriority, JobStatus } from '../types';
+import { Job, JobPriority, JobStatus, Role } from '../types';
 
 export const STATUS_META: Record<
   JobStatus,
@@ -139,6 +139,39 @@ export function formatDateTimeShort(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+export function formatRelativeTimeVi(iso: string): string {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return '';
+  const diffSec = Math.floor((Date.now() - ts) / 1000);
+  if (diffSec < 60) return 'vừa xong';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} giờ trước`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay < 7) return `${diffDay} ngày trước`;
+  return '';
+}
+
+export function formatAssignedTime(iso: string): string {
+  if (!iso) return '—';
+  const exact = formatDateTimeShort(iso);
+  const rel = formatRelativeTimeVi(iso);
+  return rel ? `${exact} (${rel})` : exact;
+}
+
+export function isJobNewForRole(job: Job, role: Role): boolean {
+  if (job.seenBy) {
+    return !job.seenBy[role];
+  }
+  // Legacy jobs created before seenBy existed
+  if (role === 'worker') {
+    return !job.acceptedAt && job.status === 'pending';
+  }
+  return job.status === 'delivered';
 }
 
 export function formatDeadlineDisplay(deadline: string): string {

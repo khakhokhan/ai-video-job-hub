@@ -60,6 +60,10 @@ export interface Job {
   acceptedAt: string;
   completedAt: string;
   createdBy: string;
+  seenBy?: {
+    worker?: string;
+    partner?: string;
+  };
 }
 
 export interface JobDraft {

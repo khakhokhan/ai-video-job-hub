@@ -8,6 +8,7 @@ import {
   apiDeleteClient,
   apiDeleteJob,
   apiGenerateAiPrompt,
+  apiMarkJobSeen,
   apiRequestRevision,
   apiSaveClient,
   apiSaveSettings,
@@ -220,19 +221,43 @@ export function App() {
         return true;
       })
       .sort((a, b) => {
-        // Keep revision & pending urgent items crisp while sorting newest first
+        // Always sort newest assigned job on top and oldest at the bottom
         if (urgentOnly) {
           const pa = PRIORITY_META[a.priority].order;
           const pb = PRIORITY_META[b.priority].order;
           if (pa !== pb) return pa - pb;
         }
-        return (b.createdAt || '').localeCompare(a.createdAt || '');
+        return (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0);
       });
   }, [monthJobs, selectedClientId, selectedStatus, urgentOnly, searchQuery]);
 
   const activeDetailJob = useMemo(
     () => (detailState ? jobs.find((j) => j.id === detailState.jobId) || null : null),
     [detailState, jobs]
+  );
+
+  const handleSelectJob = useCallback(
+    (job: Job, tab: 'details' | 'prompt' | 'deliver' = 'details') => {
+      setDetailState({ jobId: job.id, tab });
+      if (!session) return;
+      const now = new Date().toISOString();
+      // Optimistically clear "MỚI" badge immediately when clicked
+      setJobs((prev) =>
+        prev.map((j) => {
+          if (j.id !== job.id) return j;
+          const baseSeen = j.seenBy
+            ? { ...j.seenBy }
+            : {
+                worker: j.acceptedAt || '',
+                partner: j.status !== 'delivered' ? j.createdAt || now : '',
+              };
+          baseSeen[session.role] = now;
+          return { ...j, seenBy: baseSeen };
+        })
+      );
+      apiMarkJobSeen(session, job.id).catch(() => {});
+    },
+    [session]
   );
 
   // Handlers
@@ -430,7 +455,7 @@ export function App() {
             clientsMap={clientsMap}
             role={session.role}
             busyJobId={busyJobId}
-            onSelectJob={(job, tab = 'details') => setDetailState({ jobId: job.id, tab })}
+            onSelectJob={handleSelectJob}
             onAcceptJob={handleAcceptJob}
             onApproveJob={handleApproveJob}
             onCloneJob={(job) => setJobModal({ mode: 'clone', job })}
@@ -441,7 +466,7 @@ export function App() {
             clientsMap={clientsMap}
             role={session.role}
             busyJobId={busyJobId}
-            onSelectJob={(job, tab = 'details') => setDetailState({ jobId: job.id, tab })}
+            onSelectJob={handleSelectJob}
             onMoveStatus={handleMoveStatus}
             onAcceptJob={handleAcceptJob}
             onApproveJob={handleApproveJob}
