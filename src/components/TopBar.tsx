@@ -12,16 +12,15 @@ import {
   Tags,
 } from 'lucide-react';
 import { AppSettings, Job, SessionUser } from '../types';
-import { formatMonthLabel, formatVnd } from '../utils/helpers';
+import { formatVnd } from '../utils/helpers';
 import { getBackendMode } from '../services/api';
 
 interface TopBarProps {
   session: SessionUser;
   settings: AppSettings;
   monthJobs: Job[];
-  selectedMonth: string;
-  availableMonths: string[];
-  onSelectMonth: (month: string) => void;
+  periodLabel: string;
+  isSingleMonth: boolean;
   darkMode: boolean;
   onToggleDarkMode: () => void;
   refreshing: boolean;
@@ -37,9 +36,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   session,
   settings,
   monthJobs,
-  selectedMonth,
-  availableMonths,
-  onSelectMonth,
+  periodLabel,
+  isSingleMonth,
   darkMode,
   onToggleDarkMode,
   refreshing,
@@ -107,43 +105,37 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* Center: ONE calm KPI progress indicator */}
-        <div className="hidden md:flex items-center gap-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 rounded-full pl-3 pr-4 py-1.5">
-          <select
-            value={selectedMonth}
-            onChange={(e) => onSelectMonth(e.target.value)}
-            className="text-xs font-semibold bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
-            aria-label="Chọn tháng"
-          >
-            {availableMonths.map((m) => (
-              <option key={m} value={m} className="dark:bg-slate-900">
-                {formatMonthLabel(m)}
-              </option>
-            ))}
-            <option value="all" className="dark:bg-slate-900">
-              Tất cả tháng
-            </option>
-          </select>
+        <div className="hidden md:flex items-center gap-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 rounded-full pl-3.5 pr-4 py-1.5">
+          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+            {periodLabel}
+          </span>
 
           <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
           <div
             className="flex items-center gap-2.5"
             title={
-              isWorker
+              isWorker && isSingleMonth
                 ? `Tạm tính theo gói tháng: ${formatVnd(earnedEst)} / ${formatVnd(budgetVnd)}`
                 : undefined
             }
           >
             <span className="text-xs font-bold text-slate-800 dark:text-white tabular-nums">
               <span className="text-emerald-600 dark:text-emerald-400">{completedVideos}</span>
-              <span className="text-slate-400 font-medium"> / {targetVideos} video</span>
+              {isSingleMonth ? (
+                <span className="text-slate-400 font-medium"> / {targetVideos} video xong</span>
+              ) : (
+                <span className="text-slate-400 font-medium"> video hoàn thành</span>
+              )}
             </span>
-            <div className="w-20 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            {isSingleMonth && (
+              <div className="w-20 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -182,26 +174,18 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             {menuOpen && (
               <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-[#151C2A] border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 z-50 animate-modal-in">
-                {/* Mobile month & KPI summary inside menu */}
-                <div className="md:hidden px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 space-y-1.5">
+                {/* Mobile period & KPI summary inside menu */}
+                <div className="md:hidden px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500">Tiến độ:</span>
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                      {periodLabel}
+                    </span>
                     <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                      {completedVideos} / {targetVideos} video ({pct}%)
+                      {isSingleMonth
+                        ? `${completedVideos} / ${targetVideos} video (${pct}%)`
+                        : `${completedVideos} video xong`}
                     </span>
                   </div>
-                  <select
-                    value={selectedMonth}
-                    onChange={(e) => onSelectMonth(e.target.value)}
-                    className="w-full text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100"
-                  >
-                    {availableMonths.map((m) => (
-                      <option key={m} value={m}>
-                        {formatMonthLabel(m)}
-                      </option>
-                    ))}
-                    <option value="all">Tất cả tháng</option>
-                  </select>
                 </div>
 
                 {isWorker && (

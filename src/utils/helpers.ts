@@ -111,17 +111,38 @@ export const AI_TOOL_PRESETS = [
   'Motion Graphics AI',
 ];
 
+export function getCurrentYearKey(): string {
+  return String(new Date().getFullYear());
+}
+
+export function getCurrentMonthNum(): string {
+  return String(new Date().getMonth() + 1).padStart(2, '0');
+}
+
 export function getCurrentMonthKey(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  return `${y}-${m}`;
+  return `${getCurrentYearKey()}-${getCurrentMonthNum()}`;
+}
+
+export function getJobMonthKey(job: Job): string {
+  if (job.monthKey && /^\d{4}-\d{2}$/.test(job.monthKey)) {
+    return job.monthKey;
+  }
+  if (job.createdAt) {
+    const d = new Date(job.createdAt);
+    if (!Number.isNaN(d.getTime())) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+  }
+  return getCurrentMonthKey();
 }
 
 export function formatMonthLabel(monthKey: string): string {
   if (!monthKey || monthKey === 'all') return 'Tất cả các tháng';
   const [y, m] = monthKey.split('-');
-  if (!y || !m) return monthKey;
+  if (!y) return monthKey;
+  if (!m || m === 'all') return `Cả năm ${y}`;
   return `Tháng ${parseInt(m, 10)}/${y}`;
 }
 
@@ -133,12 +154,16 @@ export function formatDateTimeShort(iso: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('vi-VN', {
+  const datePart = d.toLocaleDateString('vi-VN', {
     day: '2-digit',
     month: '2-digit',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
   });
+  return `${datePart} lúc ${timePart}`;
 }
 
 export function formatRelativeTimeVi(iso: string): string {
@@ -179,15 +204,19 @@ export function formatDeadlineDisplay(deadline: string): string {
   const hasTime = deadline.includes('T');
   const d = new Date(hasTime ? deadline : `${deadline}T23:59:00`);
   if (Number.isNaN(d.getTime())) return deadline;
+  const datePart = d.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
   if (hasTime) {
-    return d.toLocaleString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
+    const timePart = d.toLocaleTimeString('vi-VN', {
       hour: '2-digit',
       minute: '2-digit',
     });
+    return `${datePart} lúc ${timePart}`;
   }
-  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return datePart;
 }
 
 export type DeadlineUrgency = 'none' | 'overdue' | 'soon' | 'ok';

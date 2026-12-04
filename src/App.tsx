@@ -34,7 +34,10 @@ import {
   exportJobsToCsv,
   formatMonthLabel,
   getCurrentMonthKey,
+  getCurrentMonthNum,
+  getCurrentYearKey,
   getDeadlineUrgency,
+  getJobMonthKey,
   PRIORITY_META,
 } from './utils/helpers';
 import { LoginScreen } from './components/LoginScreen';
@@ -76,7 +79,8 @@ export function App() {
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
 
   // Filters & view state
-  const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey());
+  const [selectedYear, setSelectedYear] = useState<string>(getCurrentYearKey());
+  const [selectedMonthNum, setSelectedMonthNum] = useState<string>(getCurrentMonthNum());
   const [selectedClientId, setSelectedClientId] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<JobStatus | 'all'>('all');
   const [urgentOnly, setUrgentOnly] = useState<boolean>(false);
@@ -181,14 +185,41 @@ export function App() {
     return () => clearInterval(timer);
   }, [backendReady, session, jobModal, showSettingsModal, showClientsModal, fetchData]);
 
-  // Available months for dropdown
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>([getCurrentMonthKey()]);
+  // Available years & per-month counts for dropdowns
+  const availableYears = useMemo(() => {
+    const set = new Set<string>([getCurrentYearKey()]);
     jobs.forEach((j) => {
-      if (j.monthKey) set.add(j.monthKey);
+      const mk = getJobMonthKey(j);
+      if (mk.length >= 4) set.add(mk.slice(0, 4));
     });
     return Array.from(set).sort((a, b) => b.localeCompare(a));
   }, [jobs]);
+
+  const monthCountsInYear = useMemo(() => {
+    const map: Record<string, { jobs: number; videos: number }> = {};
+    jobs.forEach((j) => {
+      const mk = getJobMonthKey(j);
+      const y = mk.slice(0, 4);
+      const m = mk.slice(5, 7);
+      if (selectedYear !== 'all' && y !== selectedYear) return;
+      if (!map[m]) map[m] = { jobs: 0, videos: 0 };
+      map[m].jobs += 1;
+      map[m].videos += j.videoCount || 1;
+    });
+    return map;
+  }, [jobs, selectedYear]);
+
+  const periodLabel = useMemo(() => {
+    if (selectedYear === 'all' && selectedMonthNum === 'all') return 'Tất cả thời gian';
+    if (selectedYear === 'all') return `Tháng ${parseInt(selectedMonthNum, 10)} (mọi năm)`;
+    if (selectedMonthNum === 'all') return `Cả năm ${selectedYear}`;
+    return formatMonthLabel(`${selectedYear}-${selectedMonthNum}`);
+  }, [selectedYear, selectedMonthNum]);
+
+  const defaultModalMonthKey =
+    selectedYear !== 'all' && selectedMonthNum !== 'all'
+      ? `${selectedYear}-${selectedMonthNum}`
+      : getCurrentMonthKey();
 
   const clientsMap = useMemo(() => {
     const map: Record<string, ClientProfile> = {};
@@ -199,9 +230,15 @@ export function App() {
   }, [clients]);
 
   const monthJobs = useMemo(() => {
-    if (selectedMonth === 'all') return jobs;
-    return jobs.filter((j) => j.monthKey === selectedMonth);
-  }, [jobs, selectedMonth]);
+    return jobs.filter((j) => {
+      const mk = getJobMonthKey(j);
+      const y = mk.slice(0, 4);
+      const m = mk.slice(5, 7);
+      if (selectedYear !== 'all' && y !== selectedYear) return false;
+      if (selectedMonthNum !== 'all' && m !== selectedMonthNum) return false;
+      return true;
+    });
+  }, [jobs, selectedYear, selectedMonthNum]);
 
   const filteredJobs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -409,9 +446,8 @@ export function App() {
         session={session}
         settings={settings}
         monthJobs={monthJobs}
-        selectedMonth={selectedMonth}
-        availableMonths={availableMonths}
-        onSelectMonth={setSelectedMonth}
+        periodLabel={periodLabel}
+        isSingleMonth={selectedYear !== 'all' && selectedMonthNum !== 'all'}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
         refreshing={refreshing}
@@ -419,7 +455,7 @@ export function App() {
         onOpenCreateJob={() => setJobModal({ mode: 'create' })}
         onOpenClients={() => setShowClientsModal(true)}
         onOpenSettings={() => setShowSettingsModal(true)}
-        onExportCsv={() => exportJobsToCsv(monthJobs, formatMonthLabel(selectedMonth))}
+        onExportCsv={() => exportJobsToCsv(monthJobs, periodLabel)}
         onLogout={handleLogout}
       />
 
@@ -432,6 +468,13 @@ export function App() {
           role={session.role}
           clients={clients}
           monthJobs={monthJobs}
+          availableYears={availableYears}
+          selectedYear={selectedYear}
+          onSelectYear={setSelectedYear}
+          selectedMonthNum={selectedMonthNum}
+          onSelectMonthNum={setSelectedMonthNum}
+          monthCountsInYear={monthCountsInYear}
+          periodLabel={periodLabel}
           selectedClientId={selectedClientId}
           onSelectClientId={setSelectedClientId}
           selectedStatus={selectedStatus}
@@ -481,7 +524,7 @@ export function App() {
           mode={jobModal.mode}
           initialJob={jobModal.job}
           clients={clients}
-          defaultMonthKey={selectedMonth}
+          defaultMonthKey={defaultModalMonthKey}
           onClose={() => setJobModal(null)}
           onSubmit={handleCreateOrUpdateJob}
           onQuickAddClient={handleQuickAddClient}

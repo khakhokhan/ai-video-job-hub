@@ -15,7 +15,9 @@ import { ClientProfile, Job, Role } from '../types';
 import {
   formatAssignedTime,
   formatDeadlineDisplay,
+  formatMonthLabel,
   getDeadlineUrgency,
+  getJobMonthKey,
   isJobNewForRole,
   PRIORITY_META,
   STATUS_META,
@@ -126,6 +128,10 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
                       {priorityMeta.label}
                     </span>
                   )}
+
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                    {formatMonthLabel(getJobMonthKey(job))}
+                  </span>
 
                   <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
                     {job.code} · {job.videoCount} video

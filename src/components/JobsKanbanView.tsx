@@ -11,7 +11,9 @@ import { ClientProfile, Job, JobStatus, Role } from '../types';
 import {
   formatDateTimeShort,
   formatDeadlineDisplay,
+  formatMonthLabel,
   getDeadlineUrgency,
+  getJobMonthKey,
   isJobNewForRole,
   PRIORITY_META,
   STATUS_META,
@@ -164,10 +166,15 @@ export const JobsKanbanView: React.FC<JobsKanbanViewProps> = ({
                         {job.title}
                       </p>
 
-                      <p className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
-                        <CalendarPlus className="w-3 h-3" />
-                        Giao: {formatDateTimeShort(job.createdAt)}
-                      </p>
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarPlus className="w-3 h-3 shrink-0" />
+                          Giao: {formatDateTimeShort(job.createdAt)}
+                        </span>
+                        <span className="shrink-0 font-bold text-slate-500 dark:text-slate-400">
+                          {formatMonthLabel(getJobMonthKey(job))}
+                        </span>
+                      </div>
 
                       {job.status === 'revision' && job.revisions.length > 0 && (
                         <div className="text-xs leading-relaxed text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 rounded-lg p-2">

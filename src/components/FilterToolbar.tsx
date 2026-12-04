@@ -1,11 +1,19 @@
 import React from 'react';
-import { Kanban, List, Search, X } from 'lucide-react';
+import { Calendar, Kanban, List, Search, X } from 'lucide-react';
 import { ClientProfile, Job, JobStatus, Role } from '../types';
+import { getCurrentMonthNum, getCurrentYearKey } from '../utils/helpers';
 
 interface FilterToolbarProps {
   role: Role;
   clients: ClientProfile[];
   monthJobs: Job[];
+  availableYears: string[];
+  selectedYear: string;
+  onSelectYear: (y: string) => void;
+  selectedMonthNum: string;
+  onSelectMonthNum: (m: string) => void;
+  monthCountsInYear: Record<string, { jobs: number; videos: number }>;
+  periodLabel: string;
   selectedClientId: string;
   onSelectClientId: (id: string) => void;
   selectedStatus: JobStatus | 'all';
@@ -18,10 +26,32 @@ interface FilterToolbarProps {
   onViewModeChange: (v: 'table' | 'kanban') => void;
 }
 
+const MONTHS_LIST = [
+  '01',
+  '02',
+  '03',
+  '04',
+  '05',
+  '06',
+  '07',
+  '08',
+  '09',
+  '10',
+  '11',
+  '12',
+];
+
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   role,
   clients,
   monthJobs,
+  availableYears,
+  selectedYear,
+  onSelectYear,
+  selectedMonthNum,
+  onSelectMonthNum,
+  monthCountsInYear,
+  periodLabel,
   selectedClientId,
   onSelectClientId,
   selectedStatus,
@@ -32,6 +62,13 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onViewModeChange,
 }) => {
   const isWorker = role === 'worker';
+  const curYear = getCurrentYearKey();
+  const curMonth = getCurrentMonthNum();
+  const totalPeriodVideos = monthJobs.reduce((sum, j) => sum + (j.videoCount || 1), 0);
+
+  const isThisMonth = selectedYear === curYear && selectedMonthNum === curMonth;
+  const isWholeYear = selectedYear !== 'all' && selectedMonthNum === 'all';
+  const isAllTime = selectedYear === 'all' && selectedMonthNum === 'all';
 
   const statusCounts = monthJobs.reduce<Record<string, number>>((acc, j) => {
     acc[j.status] = (acc[j.status] || 0) + 1;
@@ -74,6 +111,102 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Row 0: Clear Year & Month Filter Bar */}
+      <div className="bg-white dark:bg-[#131823] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-200 mr-1">
+            <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            Lọc thời gian:
+          </span>
+
+          <select
+            value={selectedYear}
+            onChange={(e) => onSelectYear(e.target.value)}
+            aria-label="Lọc theo năm"
+            className="px-3 py-2 text-sm font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            {availableYears.map((y) => (
+              <option key={y} value={y}>
+                Năm {y}
+              </option>
+            ))}
+            <option value="all">Tất cả các năm</option>
+          </select>
+
+          <select
+            value={selectedMonthNum}
+            onChange={(e) => onSelectMonthNum(e.target.value)}
+            aria-label="Lọc theo tháng"
+            className="px-3 py-2 text-sm font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <option value="all">Tất cả 12 tháng</option>
+            {MONTHS_LIST.map((m) => {
+              const info = monthCountsInYear[m];
+              const mNum = parseInt(m, 10);
+              return (
+                <option key={m} value={m}>
+                  Tháng {mNum}
+                  {info ? ` (${info.jobs} job · ${info.videos} vid)` : ''}
+                </option>
+              );
+            })}
+          </select>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onSelectYear(curYear);
+                onSelectMonthNum(curMonth);
+              }}
+              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                isThisMonth
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              Tháng này
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedYear === 'all') onSelectYear(curYear);
+                onSelectMonthNum('all');
+              }}
+              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                isWholeYear
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              Cả năm {selectedYear === 'all' ? curYear : selectedYear}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectYear('all');
+                onSelectMonthNum('all');
+              }}
+              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                isAllTime
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              Tất cả
+            </button>
+          </div>
+        </div>
+
+        <div className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/30 px-3 py-1.5 rounded-xl">
+          <span className="text-indigo-700 dark:text-indigo-300 font-bold">{periodLabel}</span>
+          <span className="mx-1.5 text-slate-400">·</span>
+          <span className="tabular-nums">
+            <strong>{monthJobs.length}</strong> job ({totalPeriodVideos} video)
+          </span>
+        </div>
+      </div>
+
       {/* Row 1: Clean, unmistakable Status Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-200 dark:border-slate-800 pb-px">
         {tabs.map((tab) => {

@@ -39,7 +39,9 @@ import {
   formatAssignedTime,
   formatDateTimeShort,
   formatDeadlineDisplay,
+  formatMonthLabel,
   getDeadlineUrgency,
+  getJobMonthKey,
   parseMediaPreview,
   PRIORITY_META,
   STATUS_META,
@@ -387,6 +389,9 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
                 <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusMeta.badgeBg}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
                   {statusMeta.label}
+                </span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                  {formatMonthLabel(getJobMonthKey(job))}
                 </span>
                 <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
                   {job.videoCount} video
