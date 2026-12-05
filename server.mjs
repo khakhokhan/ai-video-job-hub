@@ -709,7 +709,6 @@ app.post('/api', async (req, res) => {
     }
 
     if (action === 'updateStatus') {
-      requireRole(user, 'worker');
       if (!VALID_STATUSES.includes(payload.status)) {
         throw new Error('Trạng thái không hợp lệ.');
       }
@@ -718,7 +717,12 @@ app.post('/api', async (req, res) => {
       const now = new Date().toISOString();
       job.status = payload.status;
       if (job.status === 'in_progress' && !job.acceptedAt) job.acceptedAt = now;
-      if (job.status === 'completed' && !job.completedAt) job.completedAt = now;
+      if (job.status === 'completed') {
+        if (!job.completedAt) job.completedAt = now;
+        if (!job.acceptedAt) job.acceptedAt = now;
+      } else {
+        job.completedAt = '';
+      }
       job.updatedAt = now;
       await store.upsertJob(job);
       return res.json({ ok: true, job });

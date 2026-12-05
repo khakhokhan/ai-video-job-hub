@@ -541,6 +541,7 @@ export function App() {
             onAcceptJob={handleAcceptJob}
             onApproveJob={handleApproveJob}
             onToggleComplete={handleToggleComplete}
+            onMoveStatus={handleMoveStatus}
             onChangeJobClient={handleChangeJobClient}
             onQuickAddClient={handleQuickAddClient}
             onCloneJob={(job) => setJobModal({ mode: 'clone', job })}
