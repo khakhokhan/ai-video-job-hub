@@ -1,7 +1,7 @@
-import React from 'react';
-import { Calendar, Kanban, List, Search, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Calendar, Kanban, List, Plus, Search, X } from 'lucide-react';
 import { ClientProfile, Job, JobStatus, Role } from '../types';
-import { getCurrentMonthNum, getCurrentYearKey } from '../utils/helpers';
+import { CLIENT_COLOR_PALETTE, getCurrentMonthNum, getCurrentYearKey } from '../utils/helpers';
 
 interface FilterToolbarProps {
   role: Role;
@@ -24,6 +24,7 @@ interface FilterToolbarProps {
   onSearchChange: (q: string) => void;
   viewMode: 'table' | 'kanban';
   onViewModeChange: (v: 'table' | 'kanban') => void;
+  onQuickAddClient: (name: string, color: string) => Promise<ClientProfile>;
 }
 
 const MONTHS_LIST = [
@@ -60,8 +61,27 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSearchChange,
   viewMode,
   onViewModeChange,
+  onQuickAddClient,
 }) => {
   const isWorker = role === 'worker';
+  const [addingTag, setAddingTag] = useState(false);
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagColor, setNewTagColor] = useState(CLIENT_COLOR_PALETTE[0]);
+  const [savingTag, setSavingTag] = useState(false);
+
+  const handleAddTagSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTagName.trim()) return;
+    setSavingTag(true);
+    try {
+      const created = await onQuickAddClient(newTagName.trim(), newTagColor);
+      onSelectClientId(created.id);
+      setNewTagName('');
+      setAddingTag(false);
+    } finally {
+      setSavingTag(false);
+    }
+  };
   const curYear = getCurrentYearKey();
   const curMonth = getCurrentMonthNum();
   const totalPeriodVideos = monthJobs.reduce((sum, j) => sum + (j.videoCount || 1), 0);
@@ -276,7 +296,62 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => {
+              setNewTagColor(CLIENT_COLOR_PALETTE[clients.length % CLIENT_COLOR_PALETTE.length]);
+              setAddingTag((v) => !v);
+            }}
+            className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-full text-sm font-bold border border-dashed border-indigo-300 dark:border-indigo-500/50 bg-indigo-50/60 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Thêm tag
+          </button>
         </div>
+
+        {addingTag && (
+          <form
+            onSubmit={handleAddTagSubmit}
+            className="w-full p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-500/40 flex flex-wrap items-center gap-2.5 animate-modal-in"
+          >
+            <input
+              type="text"
+              autoFocus
+              value={newTagName}
+              onChange={(e) => setNewTagName(e.target.value)}
+              placeholder="Tên tag mới (VD: Chị Lan, Anh Minh...)"
+              className="flex-1 min-w-[200px] px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <div className="flex items-center gap-1.5">
+              {CLIENT_COLOR_PALETTE.slice(0, 7).map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setNewTagColor(hex)}
+                  className={`w-6 h-6 rounded-full cursor-pointer transition ${
+                    newTagColor === hex ? 'ring-2 ring-offset-2 ring-indigo-500 scale-110' : ''
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+            <button
+              type="submit"
+              disabled={savingTag || !newTagName.trim()}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {savingTag ? 'Đang thêm...' : 'Lưu tag'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddingTag(false)}
+              className="px-3 py-2 rounded-xl text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+            >
+              Đóng
+            </button>
+          </form>
+        )}
 
         {/* Search + List/Kanban Switch */}
         <div className="flex items-center gap-2 ml-auto w-full sm:w-auto">

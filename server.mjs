@@ -766,6 +766,26 @@ app.post('/api', async (req, res) => {
       return res.json({ ok: true, job });
     }
 
+    if (action === 'toggleComplete') {
+      const job = await store.getJob(payload.id);
+      if (!job) throw new Error('Không tìm thấy Job.');
+      const now = new Date().toISOString();
+      const willComplete = job.status !== 'completed';
+      if (willComplete) {
+        job.status = 'completed';
+        job.completedAt = now;
+        if (!job.acceptedAt) job.acceptedAt = now;
+      } else {
+        job.status = 'in_progress';
+        job.completedAt = '';
+        if (!job.acceptedAt) job.acceptedAt = now;
+      }
+      job.updatedAt = now;
+      await store.upsertJob(job);
+      if (willComplete) notifyApproved(job);
+      return res.json({ ok: true, job });
+    }
+
     if (action === 'requestRevision') {
       const note = String(payload.note || '').trim();
       if (!note) throw new Error('Vui lòng nhập nội dung cần sửa.');

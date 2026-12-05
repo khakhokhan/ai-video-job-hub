@@ -656,7 +656,10 @@ export async function apiCreateJob(session: SessionUser, draft: JobDraft): Promi
   return job;
 }
 
-export async function apiUpdateJob(session: SessionUser, draft: JobDraft & { id: string }): Promise<Job> {
+export async function apiUpdateJob(
+  session: SessionUser,
+  draft: Partial<JobDraft> & { id: string }
+): Promise<Job> {
   if (isLiveGoogleSheetsMode()) {
     const res = await callGas<{ ok: true; job: Job }>('updateJob', draft as unknown as Record<string, unknown>, session.token);
     return res.job;
@@ -668,22 +671,41 @@ export async function apiUpdateJob(session: SessionUser, draft: JobDraft & { id:
   const existing = db.jobs[idx];
   const updated: Job = {
     ...existing,
-    clientId: draft.clientId,
-    clientName: draft.clientName,
-    title: draft.title.trim(),
-    videoCount: Math.max(1, Number(draft.videoCount || 1)),
-    priority: draft.priority,
-    deadline: draft.deadline,
+    clientId: draft.clientId ?? existing.clientId,
+    clientName: draft.clientName ?? existing.clientName,
+    title: draft.title !== undefined ? draft.title.trim() : existing.title,
+    videoCount:
+      draft.videoCount !== undefined
+        ? Math.max(1, Number(draft.videoCount || 1))
+        : existing.videoCount,
+    priority: draft.priority ?? existing.priority,
+    deadline: draft.deadline ?? existing.deadline,
     monthKey: draft.monthKey || existing.monthKey,
-    aspectRatio: draft.aspectRatio,
-    duration: draft.duration,
-    aiTool: draft.aiTool,
-    requirements: draft.requirements.trim(),
-    videoLinks: draft.videoLinks.filter((l) => l.url.trim()),
-    imageLinks: draft.imageLinks.filter((l) => l.url.trim()),
-    brollLinks: draft.brollLinks.filter((l) => l.url.trim()),
-    referenceLinks: draft.referenceLinks.filter((l) => l.url.trim()),
-    elementLinks: draft.elementLinks.filter((l) => l.url.trim()),
+    aspectRatio: draft.aspectRatio ?? existing.aspectRatio,
+    duration: draft.duration ?? existing.duration,
+    aiTool: draft.aiTool ?? existing.aiTool,
+    requirements:
+      draft.requirements !== undefined ? draft.requirements.trim() : existing.requirements,
+    videoLinks:
+      draft.videoLinks !== undefined
+        ? draft.videoLinks.filter((l) => l.url.trim())
+        : existing.videoLinks,
+    imageLinks:
+      draft.imageLinks !== undefined
+        ? draft.imageLinks.filter((l) => l.url.trim())
+        : existing.imageLinks,
+    brollLinks:
+      draft.brollLinks !== undefined
+        ? draft.brollLinks.filter((l) => l.url.trim())
+        : existing.brollLinks,
+    referenceLinks:
+      draft.referenceLinks !== undefined
+        ? draft.referenceLinks.filter((l) => l.url.trim())
+        : existing.referenceLinks,
+    elementLinks:
+      draft.elementLinks !== undefined
+        ? draft.elementLinks.filter((l) => l.url.trim())
+        : existing.elementLinks,
     updatedAt: new Date().toISOString(),
   };
   db.jobs[idx] = updated;
@@ -791,6 +813,33 @@ export async function apiApproveJob(session: SessionUser, id: string): Promise<J
   const now = new Date().toISOString();
   job.status = 'completed';
   job.completedAt = now;
+  job.updatedAt = now;
+  writeDemoDb(db);
+  return { ...job };
+}
+
+export async function apiToggleComplete(session: SessionUser, id: string): Promise<Job> {
+  if (isLiveGoogleSheetsMode()) {
+    if (isServerMode()) {
+      const res = await callGas<{ ok: true; job: Job }>('toggleComplete', { id }, session.token);
+      return res.job;
+    }
+    const res = await callGas<{ ok: true; job: Job }>('approveJob', { id }, session.token);
+    return res.job;
+  }
+  const db = readDemoDb();
+  const job = db.jobs.find((j) => j.id === id);
+  if (!job) throw new Error('Không tìm thấy Job.');
+  const now = new Date().toISOString();
+  if (job.status !== 'completed') {
+    job.status = 'completed';
+    job.completedAt = now;
+    if (!job.acceptedAt) job.acceptedAt = now;
+  } else {
+    job.status = 'in_progress';
+    job.completedAt = '';
+    if (!job.acceptedAt) job.acceptedAt = now;
+  }
   job.updatedAt = now;
   writeDemoDb(db);
   return { ...job };

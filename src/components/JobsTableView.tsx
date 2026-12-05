@@ -1,18 +1,22 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarPlus,
   Check,
+  ChevronDown,
   ChevronRight,
   Clock,
   Copy,
   FolderOpen,
   Play,
+  Plus,
   Send,
   Sparkles,
+  Tag,
   Wrench,
 } from 'lucide-react';
 import { ClientProfile, Job, Role } from '../types';
 import {
+  CLIENT_COLOR_PALETTE,
   formatAssignedTime,
   formatDeadlineDisplay,
   formatMonthLabel,
@@ -25,12 +29,16 @@ import {
 
 interface JobsTableViewProps {
   jobs: Job[];
+  clients: ClientProfile[];
   clientsMap: Record<string, ClientProfile>;
   role: Role;
   busyJobId: string | null;
   onSelectJob: (job: Job, defaultTab?: 'details' | 'prompt' | 'deliver') => void;
   onAcceptJob: (job: Job) => void;
   onApproveJob: (job: Job) => void;
+  onToggleComplete: (job: Job) => void;
+  onChangeJobClient: (job: Job, client: ClientProfile) => Promise<void>;
+  onQuickAddClient: (name: string, color: string) => Promise<ClientProfile>;
   onCloneJob: (job: Job) => void;
 }
 
@@ -46,15 +54,36 @@ function summarizeLinkLabels(job: Job): string[] {
 
 export const JobsTableView: React.FC<JobsTableViewProps> = ({
   jobs,
+  clients,
   clientsMap,
   role,
   busyJobId,
   onSelectJob,
   onAcceptJob,
   onApproveJob,
+  onToggleComplete,
+  onChangeJobClient,
+  onQuickAddClient,
   onCloneJob,
 }) => {
   const isWorker = role === 'worker';
+  const [openTagJobId, setOpenTagJobId] = useState<string | null>(null);
+  const [newTagName, setNewTagName] = useState('');
+  const [creatingTag, setCreatingTag] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setOpenTagJobId(null);
+        setNewTagName('');
+      }
+    };
+    if (openTagJobId) {
+      document.addEventListener('mousedown', onDocClick);
+    }
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [openTagJobId]);
 
   if (jobs.length === 0) {
     return (
@@ -80,6 +109,8 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
         const isBusy = busyJobId === job.id;
         const linkParts = summarizeLinkLabels(job);
         const isNew = isJobNewForRole(job, role);
+        const isDone = job.status === 'completed';
+        const isTagOpen = openTagJobId === job.id;
 
         return (
           <div
@@ -88,104 +119,224 @@ export const JobsTableView: React.FC<JobsTableViewProps> = ({
             className={`group rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-md transition cursor-pointer border ${
               isNew
                 ? 'bg-indigo-50/45 dark:bg-indigo-950/25 border-indigo-300 dark:border-indigo-500/60 ring-1 ring-indigo-200/70 dark:ring-indigo-500/20'
+                : isDone
+                ? 'bg-emerald-50/30 dark:bg-emerald-950/10 border-emerald-200/80 dark:border-emerald-900/50'
                 : 'bg-white dark:bg-[#131823] border-slate-200/90 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50'
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              {/* Left Main Content */}
-              <div className="space-y-2 min-w-0 flex-1">
-                {/* Line 1: NEW badge + Client + Status + Priority (only when urgent) + Code */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {isNew && (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                      MỚI
-                    </span>
-                  )}
+              {/* Left: Tick Check + Main Content */}
+              <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                {/* Tick Check Checkbox */}
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleComplete(job);
+                  }}
+                  title={isDone ? 'Bỏ tick hoàn thành (chuyển về Đang làm)' : 'Tick hoàn thành Job'}
+                  aria-label={isDone ? 'Bỏ tick hoàn thành' : 'Tick hoàn thành'}
+                  className={`mt-0.5 w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-50 ${
+                    isDone
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                      : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-transparent hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 hover:text-emerald-500'
+                  }`}
+                >
+                  <Check className="w-4 h-4 stroke-[3]" />
+                </button>
 
-                  <span
-                    className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full"
-                    style={{ backgroundColor: `${clientColor}18`, color: clientColor }}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: clientColor }}
-                    />
-                    {job.clientName}
-                  </span>
+                <div className="space-y-2 min-w-0 flex-1">
+                  {/* Line 1: NEW + Clickable Tag Picker + Status + Month + Priority + Code */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {isNew && (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                        MỚI
+                      </span>
+                    )}
 
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusMeta.badgeBg}`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
-                    {statusMeta.label}
-                  </span>
-
-                  {job.priority !== 'normal' && (
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${priorityMeta.badgeClass}`}
+                    {/* Inline Tag Picker right outside */}
+                    <div
+                      className="relative"
+                      ref={isTagOpen ? popoverRef : undefined}
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      {priorityMeta.label}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setOpenTagJobId(isTagOpen ? null : job.id);
+                          setNewTagName('');
+                        }}
+                        title="Bấm để đổi hoặc gắn tag nhanh"
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold px-3 py-1 rounded-full transition hover:brightness-95 active:scale-[0.98] cursor-pointer"
+                        style={{ backgroundColor: `${clientColor}1A`, color: clientColor }}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: clientColor }}
+                        />
+                        <span>{job.clientName || 'Gắn tag'}</span>
+                        <ChevronDown className="w-3.5 h-3.5 opacity-75" />
+                      </button>
+
+                      {isTagOpen && (
+                        <div className="absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-[#171E2E] border border-slate-200 dark:border-slate-700 shadow-2xl p-2 z-50 space-y-1.5 animate-modal-in">
+                          <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            <Tag className="w-3 h-3" />
+                            Gắn tag khách hàng
+                          </div>
+
+                          <div className="max-h-52 overflow-y-auto space-y-1">
+                            {clients.map((c) => {
+                              const selected = c.id === job.clientId;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={async () => {
+                                    setOpenTagJobId(null);
+                                    if (!selected) {
+                                      await onChangeJobClient(job, c);
+                                    }
+                                  }}
+                                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                                    selected
+                                      ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
+                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2 truncate">
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                                      style={{ backgroundColor: c.color }}
+                                    />
+                                    <span className="truncate">{c.name}</span>
+                                  </span>
+                                  {selected && <Check className="w-4 h-4 text-indigo-600 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (!newTagName.trim()) return;
+                              setCreatingTag(true);
+                              try {
+                                const color =
+                                  CLIENT_COLOR_PALETTE[clients.length % CLIENT_COLOR_PALETTE.length];
+                                const created = await onQuickAddClient(newTagName.trim(), color);
+                                await onChangeJobClient(job, created);
+                                setNewTagName('');
+                                setOpenTagJobId(null);
+                              } finally {
+                                setCreatingTag(false);
+                              }
+                            }}
+                            className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5"
+                          >
+                            <input
+                              type="text"
+                              value={newTagName}
+                              onChange={(e) => setNewTagName(e.target.value)}
+                              placeholder="Tag mới..."
+                              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            />
+                            <button
+                              type="submit"
+                              disabled={creatingTag || !newTagName.trim()}
+                              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              Gắn
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                    </div>
+
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusMeta.badgeBg}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
+                      {statusMeta.label}
                     </span>
-                  )}
 
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                    {formatMonthLabel(getJobMonthKey(job))}
-                  </span>
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                      {formatMonthLabel(getJobMonthKey(job))}
+                    </span>
 
-                  <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
-                    {job.code} · {job.videoCount} video
-                  </span>
-                </div>
+                    {job.priority !== 'normal' && (
+                      <span
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${priorityMeta.badgeClass}`}
+                      >
+                        {priorityMeta.label}
+                      </span>
+                    )}
 
-                {/* Line 2: Clear Big Job Title */}
-                <h3 className="text-[15px] sm:text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
-                  {job.title}
-                </h3>
-
-                {/* Line 3: Brief Excerpt (max 1 calm line) */}
-                {job.requirements && (
-                  <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-1">
-                    {job.requirements}
-                  </p>
-                )}
-
-                {/* Revision Note Preview ONLY when status is Cần sửa */}
-                {job.status === 'revision' && job.revisions.length > 0 && (
-                  <div className="inline-flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/30 rounded-xl px-3 py-2">
-                    <Wrench className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span className="line-clamp-2">
-                      <strong>Góp ý sửa:</strong> {job.revisions[job.revisions.length - 1].note}
+                    <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+                      {job.code} · {job.videoCount} video
                     </span>
                   </div>
-                )}
 
-                {/* Line 4: Assigned Time + Deadline + Attached Drive Links */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-sm text-slate-600 dark:text-slate-300">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-indigo-700 dark:text-indigo-300">
-                    <CalendarPlus className="w-4 h-4 shrink-0" />
-                    Giao: {formatAssignedTime(job.createdAt)}
-                  </span>
-
-                  <span
-                    className={`inline-flex items-center gap-1.5 ${
-                      urgency === 'overdue'
-                        ? 'text-rose-600 dark:text-rose-400 font-bold'
-                        : urgency === 'soon'
-                        ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                        : ''
+                  {/* Line 2: Clear Big Job Title */}
+                  <h3
+                    className={`text-[15px] sm:text-base font-bold leading-snug transition ${
+                      isDone
+                        ? 'text-slate-500 dark:text-slate-400 line-through decoration-emerald-500/60'
+                        : 'text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400'
                     }`}
                   >
-                    <Clock className="w-4 h-4 shrink-0" />
-                    Hạn: {formatDeadlineDisplay(job.deadline)}
-                  </span>
+                    {job.title}
+                  </h3>
 
-                  <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <FolderOpen className="w-4 h-4 shrink-0 text-slate-400" />
-                    <span className="truncate font-medium">
-                      {linkParts.length > 0 ? linkParts.join(' · ') : 'Chưa đính kèm link Drive'}
+                  {/* Line 3: Brief Excerpt (max 1 calm line) */}
+                  {job.requirements && (
+                    <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-1">
+                      {job.requirements}
+                    </p>
+                  )}
+
+                  {/* Revision Note Preview ONLY when status is Cần sửa */}
+                  {job.status === 'revision' && job.revisions.length > 0 && (
+                    <div className="inline-flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/30 rounded-xl px-3 py-2">
+                      <Wrench className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span className="line-clamp-2">
+                        <strong>Góp ý sửa:</strong> {job.revisions[job.revisions.length - 1].note}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Line 4: Assigned Time + Deadline + Attached Drive Links */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-sm text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-indigo-700 dark:text-indigo-300">
+                      <CalendarPlus className="w-4 h-4 shrink-0" />
+                      Giao: {formatAssignedTime(job.createdAt)}
                     </span>
-                  </span>
+
+                    <span
+                      className={`inline-flex items-center gap-1.5 ${
+                        urgency === 'overdue'
+                          ? 'text-rose-600 dark:text-rose-400 font-bold'
+                          : urgency === 'soon'
+                          ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                          : ''
+                      }`}
+                    >
+                      <Clock className="w-4 h-4 shrink-0" />
+                      Hạn: {formatDeadlineDisplay(job.deadline)}
+                    </span>
+
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <FolderOpen className="w-4 h-4 shrink-0 text-slate-400" />
+                      <span className="truncate font-medium">
+                        {linkParts.length > 0 ? linkParts.join(' · ') : 'Chưa đính kèm link Drive'}
+                      </span>
+                    </span>
+                  </div>
                 </div>
               </div>
 

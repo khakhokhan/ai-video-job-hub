@@ -14,6 +14,7 @@ import {
   apiSaveSettings,
   apiSubmitDelivery,
   apiTestTelegram,
+  apiToggleComplete,
   apiUpdateJob,
   apiUpdateStatus,
   detectBackendMode,
@@ -376,6 +377,42 @@ export function App() {
     }
   };
 
+  const handleToggleComplete = async (job: Job) => {
+    if (!session) return;
+    setBusyJobId(job.id);
+    try {
+      const updated = await apiToggleComplete(session, job.id);
+      upsertJobLocal(updated);
+      if (updated.status === 'completed') {
+        showToast('success', `Đã tick hoàn thành ${updated.code} (+${updated.videoCount} video)!`);
+      } else {
+        showToast('success', `Đã bỏ tick ${updated.code} — Chuyển về Đang làm.`);
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Không thể cập nhật trạng thái.');
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
+  const handleChangeJobClient = async (job: Job, client: ClientProfile) => {
+    if (!session) return;
+    setBusyJobId(job.id);
+    try {
+      const updated = await apiUpdateJob(session, {
+        id: job.id,
+        clientId: client.id,
+        clientName: client.name,
+      });
+      upsertJobLocal(updated);
+      showToast('success', `Đã gắn tag "${client.name}" cho ${updated.code}`);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Không gắn được tag.');
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
   const handleRequestRevision = async (job: Job, note: string) => {
     if (!session) return;
     const updated = await apiRequestRevision(session, job.id, note);
@@ -485,6 +522,7 @@ export function App() {
           onSearchChange={setSearchQuery}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          onQuickAddClient={handleQuickAddClient}
         />
 
         {loading ? (
@@ -495,12 +533,16 @@ export function App() {
         ) : viewMode === 'table' ? (
           <JobsTableView
             jobs={filteredJobs}
+            clients={clients}
             clientsMap={clientsMap}
             role={session.role}
             busyJobId={busyJobId}
             onSelectJob={handleSelectJob}
             onAcceptJob={handleAcceptJob}
             onApproveJob={handleApproveJob}
+            onToggleComplete={handleToggleComplete}
+            onChangeJobClient={handleChangeJobClient}
+            onQuickAddClient={handleQuickAddClient}
             onCloneJob={(job) => setJobModal({ mode: 'clone', job })}
           />
         ) : (
